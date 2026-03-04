@@ -1,76 +1,62 @@
 const server = Bun.serve({
-  port: 3000,
-
-  fetch(request: Request) {
-    // Membuat objek URL untuk parsing
+  port: 3001, 
+  async fetch(request: Request) {
+    // Middleware Sederhana (Log & Timer) 
+    const start = performance.now(); 
     const url = new URL(request.url);
-    const path = url.pathname; // hanya path tanpa query string
+    const path = url.pathname;
     const method = request.method;
 
-    console.log(
-      `[${new Date().toLocaleTimeString()}] ${method} ${path}`
-    );
+    // Data Statis Latihan Mandiri
+    const products = [
+      { id: 1, name: "Laptop" },
+      { id: 2, name: "Mouse" }
+    ];
 
-    // Routing manual
+    const users = [
+      { id: 123, name: "Budi" },
+      { id: 456, name: "Sari" }
+    ];
+
+    // Routing Logic ---
+    // Halaman Utama
     if (path === "/" && method === "GET") {
-      return new Response(
-        `
-        <h1>🏠 Halaman Utama (Bun)</h1>
-        <p>Selamat datang di server Bun + TypeScript!</p>
-        `,
-        {
-          headers: { "Content-Type": "text/html" },
-        }
-      );
+      return new Response("<h1>Halaman Utama (Bun)</h1>", {
+        headers: { "Content-Type": "text/html" }
+      });
     }
 
-    if (path === "/about" && method === "GET") {
-      return new Response(
-        `
-        <h1>📄 Tentang Kami (Bun)</h1>
-        <p>Routing manual dengan Bun sangat mudah!</p>
-        `,
-        {
-          headers: { "Content-Type": "text/html" },
-        }
-      );
+    // Rute GET /products (JSON)
+    if (path === "/products" && method === "GET") {
+      return Response.json(products);
     }
 
-    if (path === "/api/users" && method === "GET") {
-      return new Response(
-        JSON.stringify([
-          { id: 1, name: "Alice" },
-          { id: 2, name: "Bob" },
-        ]),
-        {
-          headers: { "Content-Type": "application/json" },
-        }
-      );
+    // Rute POST /products (Simulasi Sukses)
+    if (path === "/products" && method === "POST") {
+      return Response.json({ message: "Produk berhasil ditambahkan!" }, { status: 201 });
     }
 
-    if (path === "/api/users" && method === "POST") {
-      return new Response(
-        JSON.stringify({
-          message: "User berhasil dibuat (Bun)",
-        }),
-        {
-          status: 201,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Default 404
-    return new Response(
-      `<h1>❌ 404 - Halaman Tidak Ditemukan (Bun)</h1>`,
-      {
-        status: 404,
-        headers: { "Content-Type": "text/html" },
+    // Rute Dinamis GET /users/:id
+    if (path.startsWith("/users/")) {
+      const parts = path.split("/"); 
+      const userId = parseInt(parts[2]);
+      
+      const user = users.find(u => u.id === userId);
+      
+      if (user) {
+        return Response.json(user);
+      } else {
+        return Response.json({ error: "User tidak ditemukan" }, { status: 404 });
       }
-    );
+    }
+
+    //Akhir Middleware
+    const end = performance.now();
+    const duration = (end - start).toFixed(4);
+    console.log(`[${new Date().toLocaleTimeString()}] ${method} ${path} - Selesai dalam ${duration}ms`);
+
+    return new Response("Not Found", { status: 404 });
   },
 });
 
-console.log(
-  `🚀 Server Bun berjalan di http://localhost:${server.port}`
-);
+console.log(`Server Bun berjalan di http://localhost:${server.port}`);
